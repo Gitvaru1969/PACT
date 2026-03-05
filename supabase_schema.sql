@@ -9,6 +9,7 @@ CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   display_name TEXT,
   avatar_url TEXT,
+  push_token TEXT,
   grace_tokens INT DEFAULT 1,
   subscription_tier TEXT DEFAULT 'free',
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -173,3 +174,10 @@ COMMIT;
 ALTER PUBLICATION supabase_realtime ADD TABLE pacts;
 ALTER PUBLICATION supabase_realtime ADD TABLE check_ins;
 ALTER PUBLICATION supabase_realtime ADD TABLE nudges;
+
+
+-- 8. Storage: create bucket 'avatars' in Dashboard (Storage → New bucket → name 'avatars', public).
+-- Policies: users can upload/update their own avatar at {user_id}/avatar.jpg.
+CREATE POLICY "Users can upload own avatar" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Users can update own avatar" ON storage.objects FOR UPDATE USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Avatar images are public" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
